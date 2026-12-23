@@ -103,14 +103,32 @@ def test_the_stars_move_while_the_visitor_waits(page, base):
     page.route('**/opening/tayynsha/scene.json', lambda r: None)
     page.goto(base)
     page.wait_for_function('window.Opening && Opening.playing')
-    at = "new DOMMatrix(getComputedStyle(document.querySelector('.stars')).transform).m41"
+    at = "new DOMMatrix(getComputedStyle(document.querySelector('.near')).transform).m41"
     a = page.evaluate(at)
     page.wait_for_timeout(700)
     b = page.evaluate(at)
     assert b < a - 3, (a, b)
     moved = page.evaluate("""() => document.getElementById('opening').getAnimations({subtree: true}).filter(a => a.animationName)
       .map(a => [a.animationName, [...new Set(a.effect.getKeyframes().flatMap(k => Object.keys(k)))].filter(k => !/offset|easing|composite/i.test(k)).join()])""")
-    assert moved and all(k == 'transform' for _, k in moved), ('only position may move, or a busy page stops it', moved)
+    assert len(moved) > 2 and all(k in ('transform', 'opacity') for _, k in moved), ('only position and opacity may change, or a busy page stops it', moved)
+
+
+def test_the_sky_has_faint_and_bright_stars_in_several_colours(page, base):
+    # owner 2026-12-23: the stars are "way too simple", "look like ... dust"
+    page.add_init_script(PATIENT)
+    page.route('**/opening/tayynsha/scene.json', lambda r: None)
+    page.goto(base)
+    page.wait_for_selector('.near i', state='attached')
+    sky = page.evaluate("""() => [document.querySelector('.far'), document.querySelector('.near canvas')].map(c => {
+      const p = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, o = { faint: 0, bright: 0, warm: 0, cold: 0, all: p.length / 4 };
+      for (let i = 0; i < p.length; i += 4) { const a = p[i + 3]; if (a > 60) o.faint++; if (a > 235) o.bright++; if (a > 40 && p[i] > p[i + 2] + 25) o.warm++; if (a > 40 && p[i + 2] > p[i] + 25) o.cold++; }
+      return o; })""")
+    far, near = sky
+    assert far['faint'] > 500 and far['bright'] < far['faint'] / 20, far
+    assert 8 < near['bright'] < 3000, near
+    assert min(far['warm'], far['cold'], near['warm'], near['cold']) > 20, sky
+    speed = page.evaluate("['.far', '.near'].map(s => { const e = document.querySelector(s); return e.offsetWidth * parseFloat(e.getAnimations()[0].effect.getKeyframes()[1].transform.slice(11)); })")
+    assert speed[1] < 1.5 * speed[0] < 0, ('the near stars pass faster', speed)
 
 
 def test_the_satellite_flies_in_from_the_edge(page, base):

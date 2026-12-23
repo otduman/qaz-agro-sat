@@ -339,9 +339,14 @@ footer ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 #opening[hidden] { display: none; }
 .filming #page, .filming .topbar { visibility: hidden; }
 #opening canvas, #opening .sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-/* while the film loads the stars drift past. Position only, so a busy page cannot stop it */
-@keyframes op-stars { to { transform: translateX(-23%); } }
-#opening .stars { width: 130%; animation: op-stars 45s linear both; will-change: transform; }
+/* while the film loads the stars drift past, the near ones faster. Position and opacity only, so a busy page cannot stop it */
+@keyframes op-far { to { transform: translateX(-15%); } }
+@keyframes op-near { to { transform: translateX(-28%); } }
+@keyframes op-twinkle { 50% { opacity: 0.35; } }
+#opening .stars { position: absolute; inset: 0 auto 0 0; height: 100%; will-change: transform; }
+#opening .far { width: 118%; animation: op-far 45s linear both; }
+#opening .near { width: 140%; animation: op-near 45s linear both; }
+.near i { position: absolute; background: center / contain no-repeat; animation: op-twinkle 3s ease-in-out infinite; }
 #opening .sky { background: radial-gradient(110% 80% at 50% 118%, #3c5f63 0, #16292d 38%, #080d10 76%); }
 #opening.fade { opacity: 0; pointer-events: none; transition: opacity 600ms ease-in-out; }
 .op-words { position: absolute; left: clamp(16px, 4vw, 56px); top: clamp(16px, 5vh, 48px); max-width: min(480px, calc(100% - 32px)); color: #efece3; pointer-events: none; }

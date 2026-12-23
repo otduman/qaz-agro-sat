@@ -28,14 +28,60 @@ window.Opening = (() => {
       && !matchMedia('(prefers-reduced-motion: reduce)').matches && !net.saveData && !/2g|3g/.test(net.effectiveType || '') && has3d();
   }
 
+  // The sky: very many faint stars, few bright ones, from blue-white to amber, and a band of the Milky Way. Scattered at
+  // random (evenly spread dots look like dust), the same sky every time.
   function stars() {
-    const c = box.querySelector('.stars'), d = Math.min(2, devicePixelRatio);
-    c.width = c.clientWidth * d; c.height = c.clientHeight * d;
-    const x = c.getContext('2d');
-    for (let i = 0; i < 340; i++) {
-      const a = i * 0.754877666 % 1, b = i * 0.569840291 % 1;
-      x.fillStyle = `rgba(235,240,235,${(0.15 + 0.6 * (i * 0.618 % 1)) * (1 - b)})`;
-      x.beginPath(); x.arc(a * c.width, b * c.height, (0.4 + (i * 0.37 % 1)) * d, 0, 7); x.fill();
+    if (!box.clientWidth) return;                        // the visitor has left already
+    let seed = 20261223;
+    const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const bell = () => (rnd() + rnd() + rnd() + rnd() - 2) * 0.87;               // near 0, seldom beyond 1
+    const tints = ['166,196,255', '205,220,255', '255,255,255', '255,240,216', '255,206,158'];
+    const tint = () => tints[[0, 1, 1, 2, 2, 2, 3, 3, 4][Math.floor(rnd() * 9)]];
+    const d = Math.min(2, devicePixelRatio), sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const halo = {}, glow = rgb => halo[rgb] || (halo[rgb] = (() => {
+      const c = sheet(128, 128), x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+      for (const [at, o] of [[0, 1], [0.05, 0.75], [0.12, 0.26], [0.3, 0.07], [0.6, 0.015], [1, 0]]) g.addColorStop(at, `rgba(${rgb},${o})`);
+      x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c;
+    })());
+    const open = c => { c.width = Math.round(c.clientWidth * d); c.height = Math.round(c.clientHeight * d); return c.getContext('2d'); };
+    const dot = (x, px, py, r, rgb, o) => { x.fillStyle = `rgba(${rgb},${o})`; x.beginPath(); x.arc(px, py, r * d, 0, 7); x.fill(); };
+    const low = y => 1 - 0.75 * Math.max(0, y - 0.45) / 0.55;                    // fainter towards the glow below
+
+    // far: the band and the faint stars
+    const far = box.querySelector('.far'), f = open(far), W = far.width, H = far.height, area = W * H / d / d, wide = Math.min(W, 1.6 * H);
+    const tilt = 0.62 * H / W, long = Math.hypot(1, tilt), across = wide * 0.115;   // the band: from low on the left to high on the right
+    const band = () => { const t = rnd(); return [W * t, H * (0.74 - 0.62 * t) + bell() * across * long * 1.2]; };
+    const grid = Float32Array.from({ length: 4096 }, rnd), smooth = t => t * t * (3 - 2 * t);
+    const noise = (u, v) => {
+      const i = Math.floor(u), j = Math.floor(v), p = smooth(u - i), q = smooth(v - j), g = (a, b) => grid[(b & 63) * 64 + (a & 63)];
+      return (g(i, j) * (1 - p) + g(i + 1, j) * p) * (1 - q) + (g(i, j + 1) * (1 - p) + g(i + 1, j + 1) * p) * q;
+    };
+    const cloud = (u, v) => { let a = 0, k = 0.5; for (let o = 0; o < 5; o++) { a += k * noise(u, v); u = u * 2.03 + 17.3; v = v * 2.03 + 9.1; k /= 2; } return a / 0.97; };
+    const step = Math.max(2, Math.sqrt(W * H / 45000)), haze = sheet(Math.ceil(W / step), Math.ceil(H / step)), hx = haze.getContext('2d'), pic = hx.createImageData(haze.width, haze.height);
+    for (let j = 0, o = 0; j < haze.height; j++) for (let i = 0; i < haze.width; i++, o += 4) {
+      const px = i * step, py = j * step, u = px / wide * 5, v = py / wide * 5;
+      const k = (py - H * 0.74 + px * tilt) / long / across + 0.9 * (cloud(u + 31, v + 7) - 0.5), body = Math.exp(-k * k);
+      if (body < 0.02) continue;
+      const n = cloud(u * 1.4, v * 1.4), lane = Math.exp(-((k + 0.15) ** 2) / 0.12) * Math.min(1, Math.max(0, (cloud(u * 1.9 + 5, v * 2.4 + 40) - 0.42) * 5));
+      const light = body * (0.25 + 1.5 * Math.max(0, n - 0.28)) * (1 - 0.8 * lane) * low(j / haze.height), warm = body * body;
+      pic.data[o] = 150 + 45 * warm; pic.data[o + 1] = 174 + 16 * warm; pic.data[o + 2] = 216 - 16 * warm; pic.data[o + 3] = 46 * light + rnd();
+    }
+    hx.putImageData(pic, 0, 0); f.imageSmoothingQuality = 'high'; f.drawImage(haze, 0, 0, haze.width * step, haze.height * step);
+    for (let i = 0, n = area / 620; i < n; i++) { const y = rnd(); dot(f, rnd() * W, y * H, 0.35 + 0.4 * rnd() ** 2, tint(), (0.14 + 0.7 * rnd() ** 4) * low(y)); }
+    for (let i = 0, n = area / 620; i < n; i++) { const [x, y] = band(); dot(f, x, y, 0.3 + 0.25 * rnd(), tint(), (0.1 + 0.42 * rnd() ** 3) * low(y / H)); }
+
+    // near: the brighter ones, each with its glow; a few twinkle
+    const near = box.querySelector('.near'), c = near.querySelector('canvas'), x = open(c);
+    near.querySelectorAll('i').forEach(e => e.remove());
+    for (let i = 0, n = c.width * c.height / d / d / 11000; i < n; i++) {
+      const y = rnd() ** 1.25, px = rnd() * c.width, py = y * c.height, rgb = tint(), m = rnd() ** 5, r = (3.5 + 15 * m) * d;
+      x.globalAlpha = (0.5 + 0.5 * m) * low(y); x.drawImage(glow(rgb), px - r, py - r, 2 * r, 2 * r); x.globalAlpha = 1;
+      dot(x, px, py, 0.55 + 0.75 * m, '255,255,255', (0.55 + 0.45 * m) * low(y));
+    }
+    for (let i = 0; i < 9; i++) {
+      const e = document.createElement('i'), size = 22 + 22 * rnd() ** 2;
+      e.style.cssText = `left:${(6 + 90 * rnd()).toFixed(2)}%;top:${(4 + 50 * rnd()).toFixed(2)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;background-image:url(${glow(tint()).toDataURL()});animation-duration:${(2.4 + 3 * rnd()).toFixed(2)}s;animation-delay:-${(5 * rnd()).toFixed(2)}s`;
+      near.append(e);
     }
   }
   async function words(lang, district) {
@@ -165,7 +211,7 @@ window.Opening = (() => {
     const mine = ++turn, district = shown; playing = true;
     root.classList.add('filming'); box.hidden = false;
     scrollTo({ top: 0, behavior: 'instant' });
-    frame(0); stars(); listen(true);
+    frame(0); pictures(1).then(stars); listen(true);      // the dark screen first, then its stars
     canvas = document.createElement('canvas'); canvas.className = 'film'; canvas.setAttribute('aria-hidden', 'true');
     box.querySelector('.sky').after(canvas);
     limit(mine, wait, most);
