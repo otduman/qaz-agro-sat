@@ -11,7 +11,7 @@ export const ease = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a)
 const mix = (a, b, k) => a + (b - a) * k;
 const TAN = Math.tan(17 * Math.PI / 180);         // half of the camera's field of view
 
-export async function create({ canvas, colours, district }) {
+export async function create({ canvas, colours, district, land }) {
   const OWN = FILES + district + '/';               // the district's fields, land and earth
   let data = null, onframe = () => {}, gone = false;
   const dataP = fetch(OWN + 'scene.json').then(r => { if (!r.ok) throw new Error('scene.json ' + r.status); return r.json(); });
@@ -35,7 +35,7 @@ export async function create({ canvas, colours, district }) {
 
   // the land: a cut block with the satellite picture on top
   const modelsP = Promise.all(['satellite', 'elevator', 'tree'].map(n => new GLTFLoader().loadAsync(FILES + n + '.glb')));
-  const pics = new THREE.TextureLoader(), landP = pics.loadAsync(OWN + (canvas.clientWidth * devicePixelRatio < 1300 ? 'land-small.webp' : 'land.webp')), skinP = pics.loadAsync(OWN + 'earth.webp');
+  const pics = new THREE.TextureLoader(), landP = pics.loadAsync(OWN + land), skinP = pics.loadAsync(OWN + 'earth.webp');
   const { w: W, h: H, k: K, cx: CX, cy: CY, fields, town, outline } = data = await dataP;
   const tex = await landP;
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -177,7 +177,7 @@ export async function create({ canvas, colours, district }) {
     const x = mix(-W / 2 - 9, W / 2 + 12, passed(t));
     flight.position.set(x, 17 + ease(12.6, 15, t) * 14, 0);
     flight.rotation.set(0.42 * ease(5.2, 7.4, t), Math.sin(t * 0.7) * 0.03, Math.sin(t * 0.9) * 0.03);
-    if (t < 5 || !opened) { opened = t >= 5; mixer.setTime(Math.min(unfold - 1e-3, Math.max(0, t - 0.6) * 0.72)); }
+    if (t < 5 || !opened) { opened = t >= 5; mixer.setTime(Math.min(unfold - 1e-3, Math.max(0, t - 1.25) * 0.72)); }
     flight.visible = t < 15.1;
     picture.visible = earth.visible = t > 2.8; crops.visible = t > 4.5;
     U.scan.value = t >= 14 ? 999 : x + 1.3;
@@ -216,6 +216,16 @@ export async function create({ canvas, colours, district }) {
     const wide = width > 900;                         // the satellite starts beside the words
     const ox = wide ? -width * 0.13 * (1 - ease(4.8, 7.2, t)) : 0, oy = wide ? 0 : -height * 0.1;
     cam.setViewOffset(width, height, mix(ox, spot2 ? width / 2 - spot2.x - CX * spot2.perKm : 0, down), mix(oy, spot2 ? height / 2 - spot2.y - CY * spot2.perKm : 0, down), width, height);
+    // it flies in from the left edge and slows down beside the words; the wing opens on the way
+    const away = (1 - Math.min(1, t / 2.9)) ** 3;
+    sat.position.set(0, 0, 0);
+    if (away > 0) {
+      cam.updateMatrixWorld();
+      const reach = TAN * cam.aspect * eye.distanceTo(flight.position) * (1 + 2 * Math.abs(ox) / width) + 5.5;
+      sat.position.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(-reach * away);
+      sat.position.y -= 2.4 * away;
+    }
+    sat.rotation.x = 0.3 * away;
     renderer.render(scene, cam);
     onframe(t);
   }
@@ -236,6 +246,14 @@ export async function create({ canvas, colours, district }) {
     get time() { return now; },
     /** The light on the ground: where it is and between which ends (scene units), and how strong. */
     get beam() { return { x: U.scan.value, from: U.lo.value, to: U.hi.value, light: U.light.value }; },
+    /** The satellite's body on the screen, in pixels. */
+    get craft() {
+      flight.updateMatrixWorld(true); cam.updateMatrixWorld();
+      const m = new THREE.Box3().setFromObject(sat), x = [];
+      for (let i = 0; i < 8; i++) x.push((new THREE.Vector3(i & 1 ? m.min.x : m.max.x, i & 2 ? m.min.y : m.max.y, i & 4 ? m.min.z : m.max.z).project(cam).x + 1) / 2 * width);
+      const c = sat.getWorldPosition(new THREE.Vector3()).project(cam);
+      return { left: Math.min(...x), right: Math.max(...x), x: (c.x + 1) / 2 * width };
+    },
     get quality() { return renderer.getPixelRatio(); },
     paint, resize,
     seek: draw,

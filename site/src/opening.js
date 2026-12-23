@@ -29,10 +29,10 @@ window.Opening = (() => {
   }
 
   function stars() {
-    const c = box.querySelector('.sky'), d = Math.min(2, devicePixelRatio);
+    const c = box.querySelector('.stars'), d = Math.min(2, devicePixelRatio);
     c.width = c.clientWidth * d; c.height = c.clientHeight * d;
     const x = c.getContext('2d');
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 340; i++) {
       const a = i * 0.754877666 % 1, b = i * 0.569840291 % 1;
       x.fillStyle = `rgba(235,240,235,${(0.15 + 0.6 * (i * 0.618 % 1)) * (1 - b)})`;
       x.beginPath(); x.arc(a * c.width, b * c.height, (0.4 + (i * 0.37 % 1)) * d, 0, 7); x.fill();
@@ -129,19 +129,36 @@ window.Opening = (() => {
     film.play({ frame: t => { if (t > 12) film.land(target()); frame(t); }, end: () => finish(mine), fail: leave });
   }
 
+  // a 50 ms heartbeat tells when the page is being held up; the film starts only on a calm page, or it would stutter
+  let beat = 0, late = -1e9;
+  function quietFor() { const now = performance.now(); if (now - beat > 110) late = now; return now - late; }
+  function listenToTheBeat() { clearInterval(pulse); beat = performance.now(); late = -1e9; pulse = setInterval(() => { quietFor(); beat = performance.now(); }, 50); }
+  const calm = mine => new Promise(done => {
+    late = performance.now();
+    const look = () => { if (mine !== turn || film.rolling || quietFor() > 400) done(); else setTimeout(look, 50); };
+    look();
+  });
+
   // at the limit the film starts if it is ready, else the page opens; a page that is being held up gets more time
   function limit(mine, wait, most) {
-    let last = performance.now(), held = -1e9;
-    clearInterval(pulse);
-    pulse = setInterval(() => { const now = performance.now(); if (now - last > 110) held = now; last = now; }, 50);
+    listenToTheBeat();
     const look = () => {
       if (mine !== turn) return;
-      const now = performance.now();
-      if (now - last > 110) held = now;                  // held up this very moment
-      if (now < most && now - held < CALM) { timer = setTimeout(look, 100); return; }
+      if (performance.now() < most && quietFor() < CALM) { timer = setTimeout(look, 100); return; }
       if (film) roll(mine); else leave();
     };
     timer = setTimeout(look, wait);
+  }
+
+  // everything the film needs is asked for at once; the scene code picks it up when it has arrived
+  function ask(district, land) {
+    const own = `opening/${district}/`, want = (href, rel, as) => {
+      if (document.head.querySelector(`link[href="${href}"]`)) return;
+      const l = document.createElement('link'); l.rel = rel; l.href = href; if (as) { l.as = as; l.crossOrigin = 'anonymous'; } document.head.append(l);
+    };
+    for (const f of FILES) want('opening/' + f, 'modulepreload');
+    for (const f of [own + 'scene.json', 'opening/satellite.glb', 'opening/elevator.glb', 'opening/tree.glb']) want(f, 'preload', 'fetch');
+    for (const f of [own + land, own + 'earth.webp']) want(f, 'preload', 'image');
   }
 
   async function begin(lang, wait, most) {
@@ -154,13 +171,15 @@ window.Opening = (() => {
     limit(mine, wait, most);
     const css = getComputedStyle(root), colours = () => ({ grain: css.getPropertyValue('--grain').trim(), oil: css.getPropertyValue('--oil').trim() });
     try {
-      for (const f of FILES) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'opening/' + f; document.head.append(l); }
+      const land = canvas.clientWidth * devicePixelRatio < 1300 ? 'land-small.webp' : 'land.webp';
+      ask(district, land);
       const said = words(lang, district), stage = canvas, mod = await import('./opening/scene.js');
-      const made = mine === turn ? await mod.create({ canvas: stage, colours, district }) : null;
+      const made = mine === turn ? await mod.create({ canvas: stage, colours, district, land }) : null;
       const ui = await said;
       if (mine !== turn) { if (made) made.dispose(); return; }
       film = made; api.END = mod.END; key(ui, lang);
       await pageReady();
+      await calm(mine);
       roll(mine);
     } catch (e) {
       if (mine === turn) leave();                        // whatever went wrong, the page is there

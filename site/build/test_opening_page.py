@@ -97,6 +97,52 @@ def test_the_beam_glides_without_jumps_over_esil(page, base):
     beam_glides(page, base, 'esil')
 
 
+def test_the_stars_move_while_the_visitor_waits(page, base):
+    # owner 2026-12-23: "It takes a bit of time for the satellite to appear"; there should be motion at once; the view stays the dark sky it was
+    page.add_init_script(PATIENT)
+    page.route('**/opening/tayynsha/scene.json', lambda r: None)
+    page.goto(base)
+    page.wait_for_function('window.Opening && Opening.playing')
+    at = "new DOMMatrix(getComputedStyle(document.querySelector('.stars')).transform).m41"
+    a = page.evaluate(at)
+    page.wait_for_timeout(700)
+    b = page.evaluate(at)
+    assert b < a - 3, (a, b)
+    moved = page.evaluate("""() => document.getElementById('opening').getAnimations({subtree: true}).filter(a => a.animationName)
+      .map(a => [a.animationName, [...new Set(a.effect.getKeyframes().flatMap(k => Object.keys(k)))].filter(k => !/offset|easing|composite/i.test(k)).join()])""")
+    assert moved and all(k == 'transform' for _, k in moved), ('only position may move, or a busy page stops it', moved)
+
+
+def test_the_satellite_flies_in_from_the_edge(page, base):
+    for w, h in ((1280, 720), (390, 844), (1920, 800)):
+        ctx = page.context.browser.new_context(viewport=dict(width=w, height=h))
+        p = ctx.new_page()
+        film(p, base, 0)
+        s = p.evaluate("() => { const o = []; for (let t = 0; t <= 5; t += 1 / 60) { Opening.film.seek(t); o.push(Opening.film.craft); } return o; }")
+        assert s[0]['right'] < 0, ('starts outside', w, s[0])
+        assert s[180]['left'] > -0.12 * w and s[180]['right'] < w * 1.1, ('in the picture after 3 s', w, s[180])
+        x = [q['x'] for q in s[:150]]
+        step = [b - a for a, b in zip(x, x[1:])]
+        assert min(step) > -0.002 * w and max(step) < 0.04 * w, (w, min(step), max(step))
+        assert max(abs(b - a) for a, b in zip(step, step[1:])) < 0.002 * w, 'no jerk'
+        ctx.close()
+
+
+def test_the_films_files_are_asked_for_at_once_and_only_once(page, base):
+    page.add_init_script(PATIENT)
+    asked, held = [], []
+    page.on('request', lambda r: asked.append(r.url.split('/opening/')[1]) if '/opening/' in r.url else None)
+    page.route('**/opening/scene.js', lambda r: held.append(r))
+    page.goto(base)
+    page.wait_for_timeout(1200)
+    need = {'satellite.glb', 'elevator.glb', 'tree.glb', 'tayynsha/scene.json', 'tayynsha/earth.webp', 'tayynsha/land-small.webp'}
+    assert need <= set(asked), need - set(asked)
+    for r in held:
+        r.continue_()
+    page.wait_for_function(PLAYS, timeout=30000)
+    assert len(asked) == len(set(asked)), sorted(a for a in asked if asked.count(a) > 1)
+
+
 def test_the_land_comes_down_in_the_middle_and_the_page_then_glides_into_place(page, base):
     # owner 2026-12-23: at the end the land "goes strangely to the bottom", where the map is
     film(page, base, 'Opening.END')
@@ -331,6 +377,14 @@ def test_a_page_held_up_by_an_ad_blocker_still_gets_its_film(page, base):
         r.continue_()
     page.wait_for_function(PLAYS, timeout=6000)
     assert page.evaluate("localStorage.getItem('intro.seen')") == '1'
+
+
+def test_a_film_that_is_ready_waits_for_a_calm_page(page, base):
+    # 2026-12-23, real Kaspersky: started in the middle of its work, the film was a slide show (250 ms a picture)
+    page.add_init_script(BLOCKER % 6000)
+    page.goto(base)
+    page.wait_for_function(PLAYS, timeout=12000, polling=20)
+    assert page.evaluate('performance.now()') > 6000, page.evaluate('performance.now()')
 
 
 def test_a_page_held_up_for_ever_opens_after_twelve_seconds(page, base):
