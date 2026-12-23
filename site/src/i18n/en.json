@@ -1,0 +1,236 @@
+{
+  "lang_name": "English",
+  "lang_short": "EN",
+  "nav": {
+    "district": "District",
+    "language": "Language",
+    "load_error": "Could not load the data. Check the connection and click again.",
+    "year": "Season",
+    "method": "How it is made"
+  },
+  "districts": {
+    "tayynsha": "Tayynsha",
+    "sandyktau": "Sandyktau",
+    "esil": "Esil"
+  },
+  "towns": {
+    "tayynsha": "Tayynsha",
+    "sandyktau": "Balkashino",
+    "esil": "Zarechnoye"
+  },
+  "sections": {
+    "stats": "Key figures",
+    "map": "The district field by field",
+    "accounts": "Companies in the surveyed squares",
+    "charts": "In numbers",
+    "pace": "Harvest pace",
+    "trust": "How it is made, and what to trust",
+    "sources": "Sources"
+  },
+  "map": {
+    "aria": "Map of the district's fields",
+    "modes_aria": "What colours the fields",
+    "crop": "Crop",
+    "time": "Harvest date",
+    "satellite": "Satellite",
+    "zoom_in": "Zoom in",
+    "zoom_out": "Zoom out",
+    "reset": "Show all",
+    "km": "km",
+    "pick": "Pick a field",
+    "pick_hint": "Its area, crop, harvest date and land user will show here.",
+    "field": "Field",
+    "ha": "ha",
+    "thousand_ha": "k ha",
+    "imagery_credit": "Image: Copernicus Sentinel-2, July 2026",
+    "loading": "Loading…",
+    "plot_line": "Company plot from the cadastre",
+    "fullscreen": "Full screen",
+    "two_fingers": "Use two fingers to move the map",
+    "ctrl_zoom": "Hold {key} and scroll to zoom the map"
+  },
+  "panel": {
+    "crop": "Crop",
+    "harvest": "Harvest",
+    "holder": "Land user",
+    "history": "Field history",
+    "curve": "Field greenness through the season (NDVI)",
+    "nodata": "no data",
+    "cut": "harvest"
+  },
+  "legend": {
+    "crop_title": "Crop group",
+    "crop_hint": "Early crops ripen and dry by mid-August. Oilseeds (flax, sunflower, rapeseed) stay green into September or flower yellow.",
+    "grain": "Cereals and pulses",
+    "oilseed": "Oilseeds",
+    "other": "Grass: hay and pasture",
+    "time_title": "When the satellite saw the harvest",
+    "time_hint": "The middle of the gap between the images before and after the cut. Grey: no lasting trace of a harvest in the images (often a harvest after rain).",
+    "t1": "before 10 August",
+    "t2": "11–20 August",
+    "t3": "21–31 August",
+    "t4": "1–10 September",
+    "t5": "after 10 September",
+    "t0": "no harvest trace",
+    "fallow": "Fallow (not sown this season)",
+    "grass": "Grass: hay and pasture",
+    "short": {
+      "grain": "Cereals",
+      "oilseed": "Oilseeds",
+      "grass": "Grass",
+      "fallow": "Fallow",
+      "plot": "Cadastral plot",
+      "crops": "Crops"
+    },
+    "grass_note": "hay and pasture together",
+    "grass_use": {
+      "pasture": "Pasture near villages and farms",
+      "oldfield": "Old fields",
+      "steppe": "Steppe and pasture",
+      "oldfield_tip": "Former fields now under grass: hay or long unused",
+      "steppe_tip": "Steppe, meadows and pastures: from space a pasture cannot be told from unused steppe"
+    }
+  },
+  "harvest": {
+    "dated": "Harvested between {from} and {to}",
+    "cloud": "Harvested between {from} and {to} (clouds hid the exact days)",
+    "nocrop": "No crop seen",
+    "none": "No lasting trace of a harvest in the images"
+  },
+  "months": [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ],
+  "kinds": {
+    "group_chip": "group",
+    "farm": "Peasant farm or partnership (name not published)",
+    "private": "Private holder (name not published)",
+    "lease": "Joint lease",
+    "college": "State college",
+    "other": "Other holder",
+    "not_found": "Not found on the cadastral map",
+    "unread": "Not read"
+  },
+  "table": {
+    "company": "Company",
+    "fields_ha": "Fields, ha",
+    "grain": "Cereals",
+    "oilseed": "Oilseeds",
+    "avg": "Combines at the district average",
+    "whole": "Whole farm, open data (in Russian)",
+    "group_mark": "group",
+    "show_all": "Show all ({n})",
+    "show_fewer": "Show fewer",
+    "pair_note": "Some farms are registered as two companies with one name, an older and a newer one; their land is shown under the newer name, with the older one noted below it.",
+    "members": "{n} companies",
+    "same_farm": "same farm as {names}",
+    "tax": "Taxes 2025, mln ₸",
+    "rev": "Revenue 2025, bn ₸ (estimate)",
+    "staff": "Staff",
+    "search": "Find a company",
+    "search_ph": "Company name",
+    "none": "Nothing found"
+  },
+  "charts": {
+    "companies_title": "Largest companies by field area",
+    "companies_note": "Area inside the surveyed squares, thousand ha. Coloured: companies of the grain group; grey: the rest.",
+    "group": "Grain group",
+    "others": "Other companies",
+    "crops_title": "Crop mix: satellite against official figures",
+    "crops_note": "Shares of cereals, oilseeds and grass in the sown area, fields inside the district.",
+    "ours": "From images",
+    "official": "Official",
+    "sizes_title": "Average field size by kind of land user",
+    "sizes_note": "Average field area, ha, and number of fields.",
+    "size_group": "Grain group",
+    "size_company": "Other companies",
+    "size_farm": "Farms and private",
+    "size_unread": "Not read",
+    "fields_n": "fields",
+    "pace_aria": "Share of cereal area with a harvest visible from space",
+    "pace_all": "All fields",
+    "pace_group": "Grain group",
+    "pace_other": "Others",
+    "pace_unknown": "No cut date found",
+    "rain": "rain",
+    "rain_daily": "Daily rain, mm (ERA5-Land, district mean)",
+    "rain_mm": "mm",
+    "pace_official": "official",
+    "companies_note_plain": "Area inside the surveyed squares, thousand ha.",
+    "land_title": "Land inside the district, from the images",
+    "land_note": "Thousand ha. Grass is all land under grass outside fields. Old fields are former fields now under grass, used for hay or long unused. The rest is steppe, meadows and pastures shown together: from space a grazed pasture cannot be told from unused steppe.",
+    "grass_long": "Grass: hay and pasture",
+    "fodder": "Fodder crops (sown)"
+  },
+  "footer": {
+    "about": "An independent study from open data: satellite images, the public cadastral map and published sources.",
+    "author": "Author",
+    "updated": "Updated: November 2026"
+  },
+  "method": {
+    "pdf": "Full method with charts (PDF, in Russian)",
+    "steps": [
+      [
+        "Images",
+        "Sentinel-2 every 2–5 days, May to October, 10 m pixels; clouds cut out."
+      ],
+      [
+        "Fields",
+        "Borders where the land lives differently through the season; straightened, small scraps joined."
+      ],
+      [
+        "Crops",
+        "From the shape of the greenness curve: cereals, oilseeds, fallow, grass."
+      ],
+      [
+        "Harvest",
+        "A sharp jump in short-wave infrared when standing crop turns to stubble."
+      ],
+      [
+        "Land users",
+        "The public cadastral map, read by hand, one point per block of fields."
+      ]
+    ]
+  },
+  "harvest_short": {
+    "cloud": "{span}, cloudy spell",
+    "nocrop": "no crop seen",
+    "none": "not found"
+  },
+  "short": {
+    "accounts": "Land users",
+    "pace": "Harvest",
+    "charts": "Breakdowns",
+    "method": "Method"
+  },
+  "company": {
+    "title": "Company",
+    "fields": "Fields",
+    "area": "Field area",
+    "grain": "Cereals",
+    "oil": "Oilseeds",
+    "cut": "Harvested, from the images",
+    "on_map": "The company's fields are highlighted on the map."
+  },
+  "opening": {
+    "title": "Every field, read from orbit",
+    "text": {
+      "tayynsha": "The fields of Tayynsha district from satellite images: what was sown, and where.",
+      "sandyktau": "The fields of Sandyktau district from satellite images: what was sown, and where.",
+      "esil": "The fields of Esil district from satellite images: what was sown, and where."
+    },
+    "area": "{ha} ha inside the district",
+    "skip": "Skip",
+    "again": "Play animation"
+  }
+}

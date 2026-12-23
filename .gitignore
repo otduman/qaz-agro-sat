@@ -1,0 +1,26 @@
+# Build output
+target/
+
+# Generated maps, reproducible with the CLI
+output/
+experiment-output/
+
+# Downloaded season stacks, reproducible with the season command
+data/
+
+# Editor and IDE files
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.factorypath
+
+# Built public site (holds company names)
+site/dist/
+
+__pycache__/
+
+# Private working rules for Claude
+CLAUDE.local.md
